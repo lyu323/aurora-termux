@@ -14,7 +14,6 @@ ext {
 
 android {
     namespace "net.lyu323"
-    applicationId "net.lyu323"
 
     compileSdkVersion project.properties.compileSdkVersion.toInteger()
     ndkVersion = System.getenv("JITPACK_NDK_VERSION") ?: project.properties.ndkVersion
@@ -42,6 +41,7 @@ android {
     }
 
     defaultConfig {
+        applicationId "net.lyu323"
         minSdkVersion project.properties.minSdkVersion.toInteger()
         targetSdkVersion project.properties.targetSdkVersion.toInteger()
         versionCode 1

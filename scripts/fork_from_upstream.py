@@ -124,8 +124,9 @@ def patch_build_gradle():
     s = open(p, encoding="utf-8").read()
 
     s = s.replace("versionCode 118", "versionCode 1")
-    if "applicationId" not in s:
-        s = s.replace('namespace "net.lyu323"', 'namespace "net.lyu323"\n    applicationId "net.lyu323"', 1)
+    if 'applicationId "net.lyu323"' not in s:
+        # AGP 8 要求 applicationId 在 defaultConfig{} 内，不能放 android{} 顶层
+        s = s.replace('defaultConfig {', 'defaultConfig {\n        applicationId "net.lyu323"', 1)
     s = s.replace('versionName "0.118.0"', 'versionName "1.0.0"')
     s = s.replace('manifestPlaceholders.TERMUX_APP_NAME = "Termux"',
                   'manifestPlaceholders.TERMUX_APP_NAME = "极光终端"')
