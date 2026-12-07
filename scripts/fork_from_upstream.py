@@ -239,6 +239,23 @@ def install_payload():
     log("已装入 %d 个新增文件" % (len(mapping) + 1))
 
 
+AGP8_DSL = True
+
+def patch_sdk_dsl():
+    """AGP 8.13 + Gradle 9 不接受 xxxSdkVersion(...) 方法形式，统一改成属性赋值。"""
+    import re
+    mods = ['app', 'terminal-emulator', 'terminal-view', 'termux-shared']
+    for m in mods:
+        p = os.path.join(OUT, m, 'build.gradle')
+        s = open(p, encoding='utf-8').read()
+        s = re.sub(r'compileSdkVersion\s+([^\n]+)', r'compileSdk = \1', s)
+        s = re.sub(r'minSdkVersion\s+([^\n]+)', r'minSdk = \1', s)
+        s = re.sub(r'targetSdkVersion\s+([^\n]+)', r'targetSdk = \1', s)
+        s = re.sub(r'applicationId\s+"([^"]+)"', r'applicationId = "\1"', s)
+        open(p, 'w', encoding='utf-8').write(s)
+    log("4 个模块 SDK DSL 已切到 AGP8 属性写法")
+
+
 def verify():
     bad = []
     skip = ("README.md", "NOTICE.md")
@@ -279,5 +296,6 @@ if __name__ == "__main__":
     patch_build_gradle()
     patch_manifest()
     install_payload()
+    patch_sdk_dsl()
     verify()
     log("完成 ->", OUT)
