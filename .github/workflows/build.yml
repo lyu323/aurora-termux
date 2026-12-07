@@ -1,0 +1,65 @@
+name: 构建极光终端
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v4
+
+      - name: JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: 安装 platform / build-tools / NDK
+        run: |
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.14206865"
+
+      - name: 生成改写版 bootstrap（等长包名替换）
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/prepare_bootstrap.py
+
+      - name: 编译 APK
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
+
+      - name: 整理产物并校验签名
+        run: |
+          mkdir -p out
+          APK=$(find app/build/outputs/apk -name "*.apk" | head -1)
+          cp "$APK" out/极光终端-v1.0.0.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose out/极光终端-v1.0.0.apk
+          ls -lh out/
+
+      - name: 上传 APK 构件
+        uses: actions/upload-artifact@v4
+        with:
+          name: 极光终端-APK
+          path: out/极光终端-v1.0.0.apk
+
+      - name: 打 tag 时发 Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/极光终端-v1.0.0.apk
+          body: |
+            包名 net.lyu323，可与官方 com.termux 共存；签名固定为仓库内 signing/aurora.jks。
+            bootstrap 由 CI 对官方 zip 做等长字节改写生成。
+            未经真机验证，首次启动会解压 bootstrap，请耐心等。
