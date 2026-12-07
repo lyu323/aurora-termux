@@ -83,7 +83,24 @@ def replace_text():
             open(p, "wb").write(raw)
             n += 1
             f += 1
-    log("文本文件替换：%d 个文件" % f)
+    # MAVEN_FIX: 上游 JitPack 依赖的 groupId 不是应用包名，不能被全局替换误伤
+    for dp, dn, fn in os.walk(OUT):
+        for name in fn:
+            p = os.path.join(dp, name)
+            if os.path.splitext(name)[1].lower() not in {".gradle", ".java", ".xml", ".properties"}:
+                continue
+            try:
+                raw = open(p, "rb").read()
+            except OSError:
+                continue
+            o = raw
+            raw = raw.replace(b'"net.lyu323:termux-am-library:v2.0.0"',
+                              b'"com.termux:termux-am-library:v2.0.0"')
+            raw = raw.replace(b"'net.lyu323:termux-am-library:v2.0.0'",
+                              b"'com.termux:termux-am-library:v2.0.0'")
+            if raw != o:
+                open(p, "wb").write(raw)
+    log("文本文件替换：%d 个文件（Maven 坐标已还原）" % f)
 
 
 def relocate_java_dirs():
