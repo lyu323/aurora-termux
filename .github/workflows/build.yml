@@ -101,7 +101,7 @@ jobs:
 
       - name: 打 tag 时发 Release
         if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: out/极光终端-v1.0.0.apk
           body: |
