@@ -84,7 +84,7 @@ jobs:
 
       - name: 上传 APK 构件
         if: success()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: 极光终端-APK
           path: out/极光终端-v1.0.0.apk
