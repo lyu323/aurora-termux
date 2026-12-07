@@ -36,7 +36,6 @@ jobs:
           else
             echo "sdkmanager 不在 PATH，交给 AGP 自动下载 SDK 组件"
           fi
-          # NDK 由 AGP 按 gradle.properties 的 ndkVersion 自动下载
 
       - name: 生成改写版 bootstrap（等长包名替换）
         env:
@@ -58,25 +57,47 @@ jobs:
           name: 构建日志
           path: build.log
 
+      - name: 失败时把日志发布到 ci-logs 分支
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/ci_publish.py build.log ci-logs ci-logs/build.log
+
       - name: 整理产物并校验签名
+        if: success()
         run: |
           export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           mkdir -p out
           APK=$(find app/build/outputs/apk -name "*.apk" | head -1)
+          cp "$APK" out/AuroraTermux-v1.0.0.apk
           cp "$APK" out/极光终端-v1.0.0.apk
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner 2>/dev/null | sort | tail -1)
           if [ -n "$APKSIGNER" ]; then
-            "$APKSIGNER" verify --verbose out/极光终端-v1.0.0.apk
+            "$APKSIGNER" verify --verbose out/AuroraTermux-v1.0.0.apk
           else
             echo "apksigner 未找到，跳过验签"
           fi
           ls -lh out/
 
       - name: 上传 APK 构件
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: 极光终端-APK
           path: out/极光终端-v1.0.0.apk
+
+      - name: 成功时把 APK 发布到 ci-artifacts 分支
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.email "actions@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          git checkout -B ci-artifacts
+          cp out/AuroraTermux-v1.0.0.apk ./AuroraTermux-v1.0.0.apk
+          git add -f AuroraTermux-v1.0.0.apk
+          git commit -m "CI 产出 APK v1.0.0" || true
+          git push -f origin ci-artifacts
 
       - name: 打 tag 时发 Release
         if: startsWith(github.ref, 'refs/tags/')
