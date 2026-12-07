@@ -48,7 +48,15 @@ jobs:
           export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           export ANDROID_SDK_ROOT="$ANDROID_HOME"
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
+          set -o pipefail
+          ./gradlew assembleDebug --stacktrace 2>&1 | tee build.log
+
+      - name: 上传构建日志（任何结果都上传）
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 构建日志
+          path: build.log
 
       - name: 整理产物并校验签名
         run: |
