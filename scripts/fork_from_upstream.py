@@ -100,7 +100,21 @@ def replace_text():
                               b"'com.termux:termux-am-library:v2.0.0'")
             if raw != o:
                 open(p, "wb").write(raw)
-    log("文本文件替换：%d 个文件（Maven 坐标已还原）" % f)
+    # AM_FIX: termux-am-library 是外部依赖，其 Java 包名 com.termux.am 不能改
+    for dp, dn, fn in os.walk(OUT):
+        for name in fn:
+            p = os.path.join(dp, name)
+            if os.path.splitext(name)[1].lower() not in {".java", ".kt", ".gradle", ".xml"}:
+                continue
+            try:
+                raw = open(p, "rb").read()
+            except OSError:
+                continue
+            o = raw
+            raw = raw.replace(b"net.lyu323.am", b"com.termux.am")
+            if raw != o:
+                open(p, "wb").write(raw)
+    log("文本文件替换：%d 个文件（Maven 坐标与外部库包名已还原）" % f)
 
 
 def relocate_java_dirs():
